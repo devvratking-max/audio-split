@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Audio Split">
+<meta name="theme-color" content="#000000">
+<title>Audio Split Control</title>
+<link rel="manifest" href="manifest.json">
+<style>
+:root{--bg:#000;--card:#0d0d12;--line:rgba(255,255,255,.08);--blue:#4f8cff;--purple:#9b6bff;--text:#f5f5f7;--dim:#8e8e93;--ok:#30d158;--warn:#ff9f0a;--bad:#ff453a;--safe-t:env(safe-area-inset-top,0px);--safe-b:env(safe-area-inset-bottom,0px)}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+body{padding:calc(var(--safe-t) + 16px) 16px calc(var(--safe-b) + 32px);min-height:100vh;background:radial-gradient(900px 500px at 10% -10%,rgba(79,140,255,.18),transparent 60%),radial-gradient(800px 500px at 110% 10%,rgba(155,107,255,.16),transparent 60%),#000}
+.wrap{max-width:520px;margin:0 auto}
+header{padding:8px 4px 18px}
+header h1{font-size:30px;font-weight:700;margin:0;letter-spacing:-.4px}
+header p{margin:6px 0 0;color:var(--dim);font-size:15px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:18px;margin-bottom:14px;animation:rise .5s ease both}
+.card h2{font-size:13px;letter-spacing:1.2px;text-transform:uppercase;color:var(--dim);margin:0 0 12px;font-weight:600}
+.row{display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-top:1px solid var(--line);gap:12px}
+.row:first-of-type{border-top:0}
+.row span:first-child{color:var(--dim);font-size:15px}
+.row span:last-child{font-size:15px;text-align:right}
+.pill{display:inline-block;padding:4px 10px;border-radius:999px;font-size:13px;font-weight:600}
+.pill.ok{background:rgba(48,209,88,.15);color:var(--ok)}
+.pill.warn{background:rgba(255,159,10,.15);color:var(--warn)}
+.pill.bad{background:rgba(255,69,58,.15);color:var(--bad)}
+.pill.info{background:rgba(79,140,255,.15);color:var(--blue)}
+.tag{font-size:11px;color:var(--dim);margin-left:6px}
+.grad{background:linear-gradient(135deg,var(--blue),var(--purple));-webkit-background-clip:text;background-clip:text;color:transparent}
+.btn{width:100%;border:0;border-radius:16px;padding:16px;font-size:17px;font-weight:600;color:#fff;background:linear-gradient(135deg,var(--blue),var(--purple));margin-top:10px;cursor:pointer;transition:transform .15s}
+.btn:active{transform:scale(.98)}
+.btn.ghost{background:rgba(255,255,255,.07);border:1px solid var(--line)}
+.btn.big{padding:20px;font-size:18px}
+.note{font-size:14px;color:var(--dim);line-height:1.5;margin:10px 0 0}
+.warnbox{border:1px solid rgba(255,159,10,.35);background:rgba(255,159,10,.08);border-radius:16px;padding:14px;margin-top:12px;font-size:14px;line-height:1.5}
+.okbox{border:1px solid rgba(48,209,88,.3);background:rgba(48,209,88,.07);border-radius:16px;padding:14px;margin-top:12px;font-size:14px;line-height:1.5}
+input[type=text]{width:100%;background:#000;border:1px solid var(--line);color:var(--text);border-radius:14px;padding:14px;font-size:16px;margin-top:8px;outline:none}
+input[type=text]:focus{border-color:var(--blue)}
+ol.steps{padding-left:0;list-style:none;counter-reset:s;margin:0}
+ol.steps li{counter-increment:s;display:flex;gap:12px;padding:12px 0;border-top:1px solid var(--line);font-size:15px;line-height:1.45}
+ol.steps li:first-child{border-top:0}
+ol.steps li::before{content:counter(s);min-width:28px;height:28px;border-radius:50%;background:rgba(79,140,255,.18);color:var(--blue);display:flex;align-items:center;justify-content:center;font-weight:700;font-size:14px}
+ul.plain{padding-left:18px;margin:8px 0;color:var(--dim);font-size:15px;line-height:1.55}
+.hidden{display:none!important}
+.dots{display:flex;gap:6px;justify-content:center;margin:12px 0}
+.dots i{width:8px;height:8px;border-radius:50%;background:rgba(255,255,255,.18)}
+.dots i.on{background:var(--blue)}
+.nav{display:flex;gap:10px;margin-top:8px}
+.nav .btn{margin-top:0}
+.tabs{display:flex;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:4px;margin-bottom:14px}
+.tabs button{flex:1;background:none;border:0;color:var(--dim);padding:10px;border-radius:12px;font-size:14px;font-weight:600;cursor:pointer}
+.tabs button.on{background:rgba(255,255,255,.1);color:var(--text)}
+@keyframes rise{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.log{font-size:13px;color:var(--dim);font-family:ui-monospace,Menlo,monospace;white-space:pre-wrap;line-height:1.5}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header>
+  <h1>Audio <span class="grad">Split</span> Control</h1>
+  <p>Honest routing helper for iPhone 16 Pro</p>
+</header>
+
+<div class="tabs">
+  <button class="on" data-tab="dash">Dashboard</button>
+  <button data-tab="setup">Setup</button>
+  <button data-tab="alt">Alternatives</button>
+</div>
+
+<!-- DASHBOARD -->
+<section id="tab-dash">
+
+  <div class="card">
+    <h2>Your device</h2>
+    <div class="row"><span>Preferred music speaker</span><span>INTEX <span class="tag">(you entered this)</span></span></div>
+    <div class="row"><span>Preferred call output</span><span>iPhone speaker <span class="tag">(you entered this)</span></span></div>
+    <div class="row"><span>Bluetooth status</span><span id="btStatus"><span class="pill warn">Not checkable here</span></span></div>
+    <div class="row"><span>Current output</span><span id="curOut"><span class="pill info">Checking…</span></span></div>
+    <div class="row"><span>Speaker name in browser</span><span id="sinkName">—</span></div>
+    <p class="note" id="detectNote"></p>
+    <input type="text" id="speakerName" placeholder="Type your speaker name, e.g. INTEX" maxlength="40">
+    <button class="btn ghost" id="saveName">Save speaker name</button>
+  </div>
+
+  <div class="card">
+    <h2>Music output</h2>
+    <div class="row"><span>App</span><span>Apple Music</span></div>
+    <div class="row"><span>Preferred output</span><span id="musicPref">INTEX</span></div>
+    <div class="row"><span>Connection</span><span><span class="pill warn">Set on iPhone, not in browser</span></span></div>
+    <div class="row"><span>Can this site route it?</span><span><span class="pill bad">No</span></span></div>
+    <button class="btn" id="openMusic">Open Apple Music</button>
+  </div>
+
+  <div class="card">
+    <h2>Call output</h2>
+    <div class="row"><span>App</span><span>Snapchat</span></div>
+    <div class="row"><span>Preferred output</span><span>iPhone speaker</span></div>
+    <div class="row"><span>Connection</span><span><span class="pill warn">Set on iPhone, not in browser</span></span></div>
+    <div class="row"><span>Can this site route it?</span><span><span class="pill bad">No</span></span></div>
+    <button class="btn" id="openSnap">Open Snapchat</button>
+  </div>
+
+  <div class="card">
+    <h2>Requested setup</h2>
+    <div class="row"><span>Music on INTEX + Snapchat on iPhone at the same time</span><span><span class="pill bad">Not possible on one iPhone</span></span></div>
+    <div class="warnbox">
+      iPhone sends all app sound to one output at a time. Apple Music and Snapchat share that output. A web page cannot change this. See the Alternatives tab for working options.
+    </div>
+    <button class="btn big" id="oneTap">MUSIC ON SPEAKER + SNAPCHAT CALL</button>
+    <div id="oneTapOut" class="hidden"></div>
+  </div>
+
+</section>
+
+<!-- SETUP WIZARD -->
+<section id="tab-setup" class="hidden">
+  <div class="card">
+    <h2>Setup assistant</h2>
+    <div id="wizStep"></div>
+    <div class="dots" id="dots"></div>
+    <div class="nav">
+      <button class="btn ghost" id="prev">Back</button>
+      <button class="btn" id="next">Next</button>
+    </div>
+  </div>
+  <div class="card">
+    <h2>If Snapchat changes the route</h2>
+    <p class="note">When a call starts, iPhone may move all sound to the iPhone speaker or to a connected speaker. Music may pause or drop to the iPhone speaker. Snapchat often takes over the output. Check the output picker again after the call starts, and fix it there.</p>
+  </div>
+  <div class="card">
+    <h2>Troubleshooting</h2>
+    <ul class="plain">
+      <li>INTEX not in the list? Turn on its power, then turn Bluetooth off and on in Settings.</li>
+      <li>Music is quiet or cuts out? Keep INTEX close, under 10 metres, and stay out of other rooms.</li>
+      <li>Call sound comes from INTEX? Tap the audio icon during the call and choose iPhone.</li>
+      <li>Sound still stuck? Turn INTEX off, then on, and reopen the app.</li>
+    </ul>
+  </div>
+</section>
+
+<!-- ALTERNATIVES -->
+<section id="tab-alt" class="hidden">
+  <div class="card">
+    <h2>Two-device setup (works)</h2>
+    <p class="note">Put Apple Music on a second device, such as an iPad, an old phone, or a laptop. Connect that device to INTEX. Keep Snapchat on the iPhone. The iPhone speaker plays the call. Your microphone is the iPhone's own mic.</p>
+  </div>
+  <div class="card">
+    <h2>Speaker on another device (works)</h2>
+    <p class="note">Any device that can connect to INTEX and play music can be the music source. This keeps music going while the iPhone is busy with a call.</p>
+  </div>
+  <div class="card">
+    <h2>Hardware options (check first)</h2>
+    <ul class="plain">
+      <li>A Bluetooth transmitter that can send to two places at once. Check the product page first.</li>
+      <li>A speaker that can join a second speaker in stereo or party mode, if the speaker supports it.</li>
+    </ul>
+  </div>
+  <div class="card">
+    <h2>Not recommended</h2>
+    <p class="note">Browser tricks, fake Bluetooth buttons, and apps that claim to split audio on one iPhone. Many do not work on iOS, and some may request extra permissions you do not need.</p>
+  </div>
+</section>
+
+</div>
+
+<script>
+(() => {
+  "use strict";
+  const $ = s => document.querySelector(s);
+  const KEY = "audioSplit.v1";
+  const prefs = (() => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; } })();
+  const save = () => { try { localStorage.setItem(KEY, JSON.stringify(prefs)); } catch {} };
+
+  // Tabs
+  document.querySelectorAll(".tabs button").forEach(b => b.onclick = () => {
+    document.querySelectorAll(".tabs button").forEach(x => x.classList.toggle("on", x === b));
+    ["dash","setup","alt"].forEach(t => $("#tab-"+t).classList.toggle("hidden", b.dataset.tab !== t));
+  });
+
+  // Saved speaker name (manual entry, clearly labelled)
+  if (prefs.speaker) { $("#speakerName").value = prefs.speaker; $("#musicPref").textContent = prefs.speaker; }
+  $("#saveName").onclick = () => {
+    const v = $("#speakerName").value.trim();
+    if (!v) { $("#detectNote").textContent = "Please type a name first."; return; }
+    prefs.speaker = v; save();
+    $("#musicPref").textContent = v;
+    $("#detectNote").textContent = "Saved on this phone only.";
+  };
+
+  // Detection: only what the browser really exposes
+  async function detect() {
+    if (!navigator.mediaDevices || !navigator.mediaDevices.enumerateDevices) {
+      $("#curOut").innerHTML = '<span class="pill bad">Not supported</span>';
+      $("#detectNote").textContent = "This browser cannot list audio outputs.";
+      return;
+    }
+    try {
+      const list = await navigator.mediaDevices.enumerateDevices();
+      const outs = list.filter(d => d.kind === "audiooutput");
+      const named = outs.find(d => d.label && d.deviceId && d.deviceId !== "default");
+      $("#curOut").innerHTML = '<span class="pill info">Chosen by iPhone</span>';
+      $("#sinkName").textContent = named ? named.label : "Hidden by iOS";
+      $("#detectNote").textContent = named
+        ? "Browser shows a device name. This is detected, not guessed."
+        : "iOS hides the real output name from web pages. Use Settings or the Control Centre audio picker to check.";
+    } catch (e) {
+      $("#curOut").innerHTML = '<span class="pill bad">Error</span>';
+      $("#detectNote").textContent = "Could not read devices: " + (e.message || e.name);
+    }
+  }
+  detect();
+  if (navigator.mediaDevices && navigator.mediaDevices.addEventListener) {
+    navigator.mediaDevices.addEventListener("devicechange", detect);
+  }
+
+  // Bluetooth: Web Bluetooth is not available in iPhone Safari
+  if (!("bluetooth" in navigator)) {
+    $("#btStatus").innerHTML = '<span class="pill warn">Not available in Safari</span>';
+  }
+
+  // Open apps via their public links. Only opens; cannot set routing.
+  function openApp(url, name) {
+    const t = Date.now();
+    window.location.href = url;
+    setTimeout(() => { if (Date.now() - t < 1500 && !document.hidden) {
+      $("#detectNote").textContent = name + " did not open. Check that it is installed.";
+    }}, 1200);
+  }
+  $("#openMusic").onclick = () => openApp("music://", "Apple Music");
+  $("#openSnap").onclick = () => openApp("snapchat://", "Snapchat");
+
+  // One-tap mode: honest report, changes nothing
+  $("#oneTap").onclick = () => {
+    const box = $("#oneTapOut");
+    box.classList.remove("hidden");
+    box.innerHTML = `
+      <div class="okbox"><b>Achievable on this site:</b>
+        <ol class="steps">
+          <li>Open Apple Music from this page.</li>
+          <li>Set the music speaker to INTEX in Control Centre.</li>
+          <li>Start the Snapchat call and set its output to iPhone.</li>
+        </ol>
+      </div>
+      <div class="warnbox"><b>Not done by this site.</b><br>
+        No changes were made to your audio routing. iOS will not let this page set two outputs at once. Music and the call will share one output unless you use a second device.
+      </div>`;
+  };
+
+  // Setup wizard
+  const steps = [
+    ["Turn on INTEX", "Press and hold the power button until you hear a sound. Keep it near your iPhone."],
+    ["Connect INTEX", "Open Settings, then Bluetooth. Tap INTEX under Other Devices. Wait for “Connected”."],
+    ["Pick the music output", "Play a song in Apple Music. Open Control Centre, tap the audio card, and choose INTEX."],
+    ["Open Apple Music", "Tap the button on the Dashboard. Start your playlist."],
+    ["Open Snapchat", "Tap the button on the Dashboard, then start your video call."],
+    ["Set the call output", "During the call, tap the audio icon and choose iPhone. Your microphone stays on the iPhone."],
+    ["Check the result", "If sound moves to INTEX during the call, follow the steps in “If Snapchat changes the route.”"]
+  ];
+  let idx = 0;
+  function renderStep() {
+    const [title, text] = steps[idx];
+    $("#wizStep").innerHTML = `<p class="note" style="margin:0 0 6px">Step ${idx+1} of ${steps.length}</p>
+      <div style="font-size:20px;font-weight:700;margin-bottom:8px">${title}</div>
+      <p class="note" style="font-size:16px;color:var(--text)">${text}</p>`;
+    $("#dots").innerHTML = steps.map((_, i) => `<i class="${i===idx?"on":""}"></i>`).join("");
+    $("#prev").disabled = idx === 0;
+    $("#next").textContent = idx === steps.length - 1 ? "Done" : "Next";
+  }
+  $("#prev").onclick = () => { if (idx > 0) { idx--; renderStep(); } };
+  $("#next").onclick = () => { if (idx < steps.length - 1) { idx++; renderStep(); } else { idx = 0; renderStep(); } };
+  renderStep();
+
+  // Service worker for offline shell
+  if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {
+    navigator.serviceWorker.register("sw.js").catch(() => {});
+  }
+})();
+</script>
+</body>
+</html>
